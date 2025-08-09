@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <title>Respond to Alert</title>
+  <style>
+    /* same styles you already had */
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Respond to Emergency Alert</h2>
+    <p>Fill out the form below to send your response.</p>
+
+    <input type="text" id="responder" placeholder="Your Name" required />
+    <input type="text" id="phone" placeholder="Responder Phone Number" readonly required />
+    <textarea id="message" placeholder="Type your message here..." required></textarea>
+
+    <button onclick="sendResponse()">Send Response</button>
+
+    <p id="status" style="margin-top:10px;color:green;"></p>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const alertId = urlParams.get("alertId");
+    const phone = urlParams.get("phone");
+
+    if (phone) {
+      document.getElementById("phone").value = phone;
+    }
+
+    async function sendResponse() {
+      const responder = document.getElementById("responder").value.trim();
+      const to = document.getElementById("phone").value.trim();
+      const message = document.getElementById("message").value.trim();
+
+      if (!responder || !to || !message) {
+        alert("Please fill in all fields.");
+        return;
+      }
+
+      try {
+        const res = await fetch("http://localhost:5001/send-alert", { method: "POST" })
+
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ alertId, responder, to, message })
+        });
+
+        const data = await res.json();
+        if (data.success) {
+          document.getElementById("status").textContent = "✅ Response sent successfully!";
+        } else {
+          document.getElementById("status").textContent = "❌ Failed to send response.";
+        }
+      } catch (err) {
+        document.getElementById("status").textContent = "⚠️ Error: " + err.message;
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>SOS — Emergency Alert</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --accent:#ff3b3b;
+    --accent-dark:#d13030;
+    --bg1:#ff6b6b;
+    --bg2:#ff8a5b;
+    --card-bg: rgba(255,255,255,0.12);
+  }
+  html,body{height:100%;margin:0;font-family:'Poppins',system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;}
+  body{
+    display:flex; align-items:center; justify-content:center;
+    background: radial-gradient(1200px 600px at 10% 20%, rgba(255,255,255,0.05), transparent),
+                linear-gradient(135deg, var(--bg1), var(--bg2));
+    overflow:hidden;
+  }
+
+  /* animated floating circles */
+  .orbit {
+    position:absolute; inset:0; pointer-events:none;
+  }
+  .dot{
+    position:absolute;
+    width:380px;height:380px;border-radius:50%;
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+    filter: blur(30px); transform: translate(-50%,-50%);
+    animation: float 12s ease-in-out infinite;
+    opacity: 0.9;
+  }
+  .dot.d1{left:10%;top:20%; animation-duration:14s;}
+  .dot.d2{left:85%;top:70%; background: radial-gradient(circle at 70% 70%, rgba(255,255,255,0.06), rgba(255,255,255,0.01)); animation-duration:18s; opacity:0.7;}
+  @keyframes float { 0%{transform:translate(-50%,-50%) translateY(-15px)}50%{transform:translate(-50%,-50%) translateY(15px)}100%{transform:translate(-50%,-50%) translateY(-15px)} }
+
+  /* card */
+  .card{
+    width: min(720px, 94vw);
+    background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.03));
+    border-radius:18px;
+    padding:28px;
+    color:white;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+    backdrop-filter: blur(6px);
+    display:flex; gap:20px; align-items:center; justify-content:space-between;
+  }
+
+  .left{
+    flex:1; min-width:260px;
+  }
+  .title{
+    font-size:1.6rem; margin:0 0 6px 0; display:flex; gap:10px; align-items:center;
+  }
+  .subtitle{opacity:0.9; margin:0 0 10px 0; font-weight:500;}
+  .coords{
+    margin-top:10px; font-size:0.95rem; color:#ffeaea;
+    display:flex; gap:12px; align-items:center; flex-wrap:wrap;
+  }
+  .coords a{color:#fff; text-decoration:underline; opacity:0.95;}
+
+  /* right panel */
+  .right{
+    width:320px; display:flex; flex-direction:column; gap:12px; align-items:center;
+  }
+
+  .siren {
+    width:120px; height:120px; border-radius:16px; display:flex;align-items:center;justify-content:center;
+    background: linear-gradient(180deg, #fff, #ffecec);
+    color: var(--accent);
+    font-size:2.6rem; font-weight:700;
+    box-shadow: 0 8px 30px rgba(255,59,59,0.25);
+    animation: pulse 1.6s infinite;
+    border: 4px solid rgba(255,255,255,0.14);
+    transform-origin:center;
+  }
+  @keyframes pulse {
+    0% { transform: scale(1); box-shadow: 0 8px 30px rgba(255,59,59,0.2); }
+    50% { transform: scale(1.08); box-shadow: 0 18px 50px rgba(255,59,59,0.35); }
+    100% { transform: scale(1); box-shadow: 0 8px 30px rgba(255,59,59,0.2); }
+  }
+
+  .btn {
+    margin-top:6px;
+    background: linear-gradient(180deg, var(--accent), var(--accent-dark));
+    border:none; color:white; padding:12px 22px; border-radius:999px;
+    font-weight:700; font-size:1rem; cursor:pointer;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+    transition: transform .12s ease, filter .12s ease;
+  }
+  .btn:active{ transform: scale(0.98); filter:brightness(.95); }
+
+  .status {
+    min-height:22px; font-size:0.95rem; margin-top:6px; text-align:center; width:100%;
+  }
+
+  .controls { display:flex; gap:10px; margin-top:6px; }
+  .small { background:transparent; border:1px solid rgba(255,255,255,0.12); color:white; padding:8px 12px; border-radius:10px; cursor:pointer; }
+
+  /* mobile */
+  @media (max-width:720px){
+    .card { flex-direction:column; align-items:stretch; padding:18px; gap:16px; }
+    .right{ width:100%; }
+  }
+
+  /* map preview (simple) */
+  .map-preview{
+    margin-top:12px; border-radius:10px; overflow:hidden; border:1px solid rgba(255,255,255,0.06);
+    background: rgba(0,0,0,0.25); min-height:120px; display:flex; align-items:center; justify-content:center;
+  }
+
+  .tiny {
+    font-size:0.85rem; opacity:0.9;
+  }
+</style>
+</head>
+<body>
+  <div class="orbit" aria-hidden="true">
+    <div class="dot d1"></div>
+    <div class="dot d2"></div>
+  </div>
+
+  <div class="card" role="main" aria-live="polite">
+    <div class="left">
+      <div class="title">
+        <span style="font-size:1.5rem;">🚨</span>
+        <div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div style="font-weight:800;">Personal Safety Alert</div>
+            <div style="background:rgba(255,255,255,0.06);padding:6px 10px;border-radius:8px;font-size:0.8rem">v1.0</div>
+          </div>
+          <div class="subtitle">Send your live location to emergency contact instantly</div>
+        </div>
+      </div>
+
+      <div class="coords">
+        <div id="coordsText">📍 Latitude: --, Longitude: --</div>
+        <div id="accuracy" class="tiny"></div>
+        <a id="mapsLink" href="#" target="_blank" rel="noopener" style="display:none">Open in Maps</a>
+      </div>
+
+      <div class="map-preview" id="mapPreview" style="display:none">
+        <div id="mapPlaceholder" class="tiny">Map preview unavailable — click "Open in Maps" to view</div>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="siren" id="sirenIcon">SOS</div>
+      <button class="btn" id="panicBtn">Send Panic Alert</button>
+
+      <div class="controls" style="width:100%">
+        <button class="small" id="muteBtn">🔕 Mute</button>
+        <button class="small" id="testBtn">🔁 Test (Emergency)</button>
+      </div>
+
+      <div class="status" id="statusMsg">Ready</div>
+      <div style="font-size:0.8rem;color:rgba(255,255,255,0.85);margin-top:6px">Recipient set on server</div>
+    </div>
+  </div>
+
+  <!-- short siren sound (optional) -->
+  <audio id="sirenAudio" preload="auto">
+    <source src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEA..." type="audio/wav">
+    <!-- If you have a real audio file, replace src with /path/to/siren.mp3 -->
+  </audio>
+
+<script>
+  // ---------- helper UI logic ----------
+  const panicBtn = document.getElementById('panicBtn');
+  const statusMsg = document.getElementById('statusMsg');
+  const coordsText = document.getElementById('coordsText');
+  const accuracyText = document.getElementById('accuracy');
+  const mapsLink = document.getElementById('mapsLink');
+  const mapPreview = document.getElementById('mapPreview');
+  const sirenIcon = document.getElementById('sirenIcon');
+  const muteBtn = document.getElementById('muteBtn');
+  const testBtn = document.getElementById('testBtn');
+  const sirenAudio = document.getElementById('sirenAudio');
+
+  let lastCoords = null;
+  let muted = false; // default mute to avoid auto sound in browsers
+  let lastSid = '';
+
+  // Simple geolocation watcher to keep coordinates live
+  function startWatchingLocation() {
+    if (!navigator.geolocation) {
+      coordsText.textContent = '⚠️ Geolocation not supported';
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition((pos) => {
+      updateCoords(pos.coords);
+    }, (err) => {
+      coordsText.textContent = '⚠️ Location access denied';
+      accuracyText.textContent = '';
+    }, { enableHighAccuracy: true, maximumAge: 60000 });
+
+    // Also watch for changes
+    navigator.geolocation.watchPosition((pos) => {
+      updateCoords(pos.coords);
+    }, (err) => {
+      // ignore repeated errors
+    }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 10000 });
+  }
+
+  function updateCoords(c) {
+    lastCoords = c;
+    coordsText.textContent = `📍 Latitude: ${c.latitude.toFixed(6)}, Longitude: ${c.longitude.toFixed(6)}`;
+    accuracyText.textContent = `Accuracy: ${Math.round(c.accuracy)} m`;
+    mapsLink.style.display = 'inline';
+    mapsLink.href = `https://www.google.com/maps?q=${c.latitude},${c.longitude}`;
+    mapPreview.style.display = 'flex';
+    statusMsg.style.opacity = 1;
+  }
+
+  // toggle mute
+  muteBtn.addEventListener('click', () => {
+    muted = !muted;
+    muteBtn.textContent = muted ? '🔕 Mute' : '🔊 Sound';
+  });
+
+  // Test button: plays siren and runs local UI test without sending SMS
+  testBtn.addEventListener('click', () => {
+    playSiren();
+    statusMsg.textContent = 'Test alert (EMERGENCY) — UI working';
+    statusMsg.style.color = '#fff';
+  });
+
+  // play short siren
+  function playSiren() {
+    if (muted) return;
+    if (sirenAudio && sirenAudio.play) {
+      sirenAudio.currentTime = 0;
+      sirenAudio.play().catch(()=>{/* autoplay may be blocked */});
+    }
+    // small visual shake
+    sirenIcon.animate([
+      { transform: 'translateY(0) scale(1)' },
+      { transform: 'translateY(-6px) scale(1.06)' },
+      { transform: 'translateY(0) scale(1)' }
+    ], { duration: 600, easing:'ease-in-out' });
+  }
+
+  // Panic button: gets location, calls backend, handles response
+  panicBtn.addEventListener('click', async () => {
+    statusMsg.textContent = '📍 Obtaining location...';
+    statusMsg.style.color = '#fff';
+
+    if (!navigator.geolocation) {
+      statusMsg.textContent = '❌ Geolocation not supported by your browser';
+      statusMsg.style.color = '#ffc0c0';
+      return;
+    }
+
+    // get current position (with short timeout)
+    const getPos = () => new Promise((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 10000 });
+    });
+
+    try {
+      const position = await getPos();
+      const { latitude, longitude } = position.coords;
+      statusMsg.textContent = '📤 Sending alert...';
+      statusMsg.style.color = '#fff';
+
+      // animate & sound
+      sirenIcon.style.transform = 'scale(1.06)';
+      playSiren();
+
+      // send to server
+      const res = await fetch('/send-alert', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phoneNumber: '+916291662706', message: 'Help needed!' })
+    });
+
+      const data = await res.json();
+
+      if (res.ok && data.success) {
+        lastSid = data.sid || '';
+        statusMsg.innerHTML = `✅ Alert sent — SID: <span style="opacity:0.9">${lastSid}</span>`;
+        statusMsg.style.color = '#bfffcf';
+      } else {
+        const errMsg = data && data.error ? data.error : 'Unknown server error';
+        statusMsg.textContent = `❌ Failed to send: ${errMsg}`;
+        statusMsg.style.color = '#ffd0d0';
+      }
+
+    } catch (err) {
+      console.error('Send error:', err);
+      let msg = '❌ Could not get location or send alert.';
+      if (err && err.message) msg = `❌ ${err.message}`;
+      statusMsg.textContent = msg;
+      statusMsg.style.color = '#ffd0d0';
+    } finally {
+      // gentle reset of siren icon
+      setTimeout(()=> sirenIcon.style.transform = '', 700);
+    }
+  });
+
+  // start watching location on page load
+  startWatchingLocation();
+</script>
+</body>
+</html>
